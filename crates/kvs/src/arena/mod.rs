@@ -183,27 +183,25 @@ mod test {
         assert!(tree.find(&40).is_none());
     }
 
-    //#[test]
-    //fn get_mix() {
-    //let mut v: ArenaTree<String, String> = ArenaTree::new();
-    //let mut tups = [
-    //("key", "value"),
-    //("key111", "valuexxx"),
-    //("kex", "vaxx"),
-    //("kfs", "vxy"),
-    //];
-    //for item in tups {
-    //v.insert(item.0.to_string(), item.1.to_string());
-    //}
-    //assert_eq!(v.len(), 4);
-    //tups.reverse();
-    //for item in tups {
-    //assert_eq!(
-    //v.find(&item.0.to_string()).unwrap().value(),
-    //item.1.to_string()
-    //);
-    //}
-    //}
+    #[test]
+    fn get_mix() {
+        let mut v: ArenaTree<String, String> = ArenaTree::new();
+        let mut tups = [
+            ("key", "value"),
+            ("key111", "valuexxx"),
+            ("kex", "vaxx"),
+            ("kfs", "vxy"),
+        ];
+        for item in tups {
+            v.insert(item.0.to_string(), item.1.to_string());
+        }
+        assert_eq!(v.len(), 4);
+        tups.reverse();
+        for item in tups {
+            let node = v.find(&item.0.to_string()).unwrap();
+            assert_eq!(v.get_node(node).value, item.1.to_string());
+        }
+    }
 
     //#[test]
     //fn successor_simple() {
