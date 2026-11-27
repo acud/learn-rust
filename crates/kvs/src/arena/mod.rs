@@ -34,6 +34,10 @@ impl<K: Ord, V> ArenaTree<K, V> {
             .expect("requested node not in tree")
     }
 
+    fn successor(&self, node: NodeId) -> Option<&Node<K, V>> {
+        None
+    }
+
     fn find(&self, key: &K) -> Option<NodeId> {
         if self.children.len() == 0 {
             return None;
@@ -203,17 +207,17 @@ mod test {
         }
     }
 
-    //#[test]
-    //fn successor_simple() {
-    //let mut v = ArenaTree::new();
-    //v.insert(10, "value".to_string());
-    //v.insert(5, "value".to_string());
-    //v.insert(15, "value".to_string());
-    //let node = v.find(&5).unwrap();
-    //let suc = node.successor();
-    //assert!(suc.is_some());
-    //assert_eq!(suc.unwrap().key(), 10);
-    //}
+    #[test]
+    fn successor_simple() {
+        let mut v = ArenaTree::new();
+        v.insert(10, "value".to_string());
+        v.insert(5, "value".to_string());
+        v.insert(15, "value".to_string());
+        let node = v.find(&5).unwrap();
+        let suc = v.successor(node);
+        assert!(suc.is_some());
+        assert_eq!(suc.unwrap().key, 10);
+    }
 
     //#[test]
     //fn no_successor_simple() {
