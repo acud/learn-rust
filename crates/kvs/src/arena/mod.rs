@@ -74,7 +74,7 @@ impl<K: Ord, V> ArenaTree<K, V> {
 
     fn insert(&mut self, key: K, value: V) -> Option<V> {
         if self.children.len() == 0 {
-            self.children.push(Node::new(key, value));
+            self.children.push(Node::new(key, value, None));
             return None;
         }
         let mut node_id = NodeId(0);
@@ -108,7 +108,7 @@ impl<K: Ord, V> ArenaTree<K, V> {
         };
         match ord {
             Ordering::Less => {
-                let node = Node::new(key, value);
+                let node = Node::new(key, value, Some(node_id));
                 self.children.push(node);
                 let id = self.children.len() - 1;
                 self.get_node_mut(node_id).left = Some(NodeId::from_usize(id));
@@ -118,7 +118,7 @@ impl<K: Ord, V> ArenaTree<K, V> {
                 return Some(mem::replace(&mut self.get_node_mut(node_id).value, value));
             }
             Ordering::Greater => {
-                let node = Node::new(key, value);
+                let node = Node::new(key, value, Some(node_id));
                 self.children.push(node);
                 let id = self.children.len() - 1;
                 self.get_node_mut(node_id).right = Some(NodeId::from_usize(id));
@@ -145,15 +145,17 @@ impl NodeId {
 struct Node<K, V> {
     key: K,
     value: V,
+    parent: Option<NodeId>,
     left: Option<NodeId>,
     right: Option<NodeId>,
 }
 
 impl<K, V> Node<K, V> {
-    fn new(key: K, value: V) -> Self {
+    fn new(key: K, value: V, parent: Option<NodeId>) -> Self {
         Self {
             key,
             value,
+            parent: parent,
             left: None,
             right: None,
         }
