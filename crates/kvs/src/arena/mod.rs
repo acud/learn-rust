@@ -1,37 +1,43 @@
 use std::{cmp::Ordering, mem};
 
 struct ArenaTree<K, V> {
-    children: Vec<Node<K, V>>,
+    nodes: Vec<Node<K, V>>,
 }
 
 impl<K, V> ArenaTree<K, V> {
     fn new() -> Self {
-        Self {
-            children: Vec::new(),
-        }
+        Self { nodes: Vec::new() }
     }
 
     #[must_use]
     pub fn len(&self) -> usize {
-        self.children.len()
+        self.nodes.len()
     }
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.children.len() == 0
+        self.nodes.len() == 0
     }
 }
 
 impl<K, V> ArenaTree<K, V> {
     fn get_node(&self, id: NodeId) -> &Node<K, V> {
-        self.children
+        self.nodes
             .get(id.usize())
             .expect("requested node not in tree")
     }
     fn get_node_mut(&mut self, id: NodeId) -> &mut Node<K, V> {
-        self.children
+        self.nodes
             .get_mut(id.usize())
             .expect("requested node not in tree")
+    }
+
+    fn get_key(&self, id: NodeId) -> &K {
+        &self.get_node(id).key
+    }
+
+    fn get_value(&self, id: NodeId) -> &V {
+        &self.get_node(id).value
     }
 
     fn successor(&self, node: NodeId) -> Option<NodeId> {
@@ -68,7 +74,7 @@ impl<K, V> ArenaTree<K, V> {
     where
         K: Ord,
     {
-        if self.children.len() == 0 {
+        if self.nodes.len() == 0 {
             return None;
         }
         let mut node_id = NodeId(0);
@@ -105,8 +111,8 @@ impl<K, V> ArenaTree<K, V> {
     where
         K: Ord,
     {
-        if self.children.len() == 0 {
-            self.children.push(Node::new(key, value, None));
+        if self.nodes.len() == 0 {
+            self.nodes.push(Node::new(key, value, None));
             return None;
         }
         let mut node_id = NodeId(0);
@@ -141,8 +147,8 @@ impl<K, V> ArenaTree<K, V> {
         match ord {
             Ordering::Less => {
                 let node = Node::new(key, value, Some(node_id));
-                self.children.push(node);
-                let id = self.children.len() - 1;
+                self.nodes.push(node);
+                let id = self.nodes.len() - 1;
                 self.get_node_mut(node_id).left = Some(NodeId::from_usize(id));
                 return None;
             }
@@ -151,8 +157,8 @@ impl<K, V> ArenaTree<K, V> {
             }
             Ordering::Greater => {
                 let node = Node::new(key, value, Some(node_id));
-                self.children.push(node);
-                let id = self.children.len() - 1;
+                self.nodes.push(node);
+                let id = self.nodes.len() - 1;
                 self.get_node_mut(node_id).right = Some(NodeId::from_usize(id));
                 return None;
             }
@@ -160,7 +166,7 @@ impl<K, V> ArenaTree<K, V> {
     }
 }
 
-#[derive(Copy, Clone, Debug, PartialEq)]
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
 struct NodeId(u32);
 
 impl NodeId {
@@ -237,7 +243,7 @@ mod test {
         tups.reverse();
         for item in tups {
             let node = v.find(&item.0.to_string()).unwrap();
-            assert_eq!(v.get_node(node).value, item.1.to_string());
+            assert_eq!(v.get_value(node), &item.1.to_string());
         }
     }
 
@@ -251,7 +257,7 @@ mod test {
         let suc = v.successor(node);
         assert!(suc.is_some());
         assert_eq!(suc.unwrap(), NodeId(0));
-        assert_eq!(v.get_node(suc.unwrap()).key, 10);
+        assert_eq!(v.get_key(suc.unwrap()), &10);
     }
 
     #[test]
@@ -273,16 +279,16 @@ mod test {
         v.insert(28, "value".to_string());
         let node = v.find(&28).unwrap();
         let suc = v.successor(node);
-        assert_eq!(v.get_node(suc.unwrap()).key, 30);
+        assert_eq!(v.get_key(suc.unwrap()), &30);
         v.insert(27, "value".to_string());
         let node = v.find(&27).unwrap();
         let suc = v.successor(node);
         assert!(suc.is_some());
-        assert_eq!(v.get_node(suc.unwrap()).key, 28);
+        assert_eq!(v.get_key(suc.unwrap()), &28);
         v.insert(29, "value".to_string());
         let node = v.find(&29).unwrap();
         let suc = v.successor(node);
-        assert_eq!(v.get_node(suc.unwrap()).key, 30);
+        assert_eq!(v.get_key(suc.unwrap()), &30);
     }
 
     #[test]
@@ -295,8 +301,7 @@ mod test {
         let mut results = vec![20];
         let mut node = v.find(&20).unwrap();
         while let Some(succesor) = v.successor(node) {
-            let suc = v.get_node(succesor);
-            results.push(suc.key);
+            results.push(v.get_key(succesor).clone());
             node = succesor;
         }
         keys.sort_unstable();

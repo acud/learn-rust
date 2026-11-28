@@ -43,6 +43,7 @@ impl<K, V> NodeWrapper<K, V> {
         Self { node }
     }
 }
+
 impl<K, V> NodeWrapper<K, V> {
     #[must_use]
     pub fn key(&self) -> K
