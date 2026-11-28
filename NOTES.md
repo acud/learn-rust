@@ -106,3 +106,26 @@ that we need to use thread-safe (atomic) primitives for sharing references to ob
 Arc is Send only if T: Send + Sync, son we would need a synchronization primitive (Mutex/RwLock) to synchronize the access to the content inside Arc.
 The other issue is that because we're using Rc, Arc<Mutex<ParentTree>> isn't Send, because ParentTree isn't Send. so the implementation of the tree must change so that it can be Send for Arc.
 
+NOTES 1.5:
+- Box vs Rc/Weak vs arena: ergonomics, performance, safety.
+Box gives us the most memory safety guarantees since all safety is guaranteed at compile time and there is no room for dangling references.
+It is also the most costly in terms of performance - it needs a lot of pointer chasing every time it needs to fetch a node, which gets costly on degenerate tree inserts and lookups.
+It is also the most awkward to write, at least with NLL, because the strictness of the compiler makes writing the iterators awkward and fragile.
+
+Rc/Weak is the tradeoff - performace is about the same, probably slightly slower due to the Rc bookkeeping - it needs to do more operations every time we insert or find the successor, so expect some extra latency. In terms of memory performance my assumption is that it is very much comparable it terms of usage and pointer chasing latencies.
+Its ergonomics are also comparable, although slightly easier to write, because most of the borrowck interaction is offloaded to runtime checks, causing the compile time to be more forgiving as we need to only deal with mutable borrows for the most of it, and handling Rcs is through an owned value. The tradeoff here is runtime panics and bugs that are harder to see at compile time.
+So safety here is degraded comparing to Box, one would even say significantly.
+
+arena:
+probably the fastest of all, by a margin - the Vec that holders the NodeIds would probably be cached on the CPU cache quite quickly, causing lookups to amortize very quickly. inserts should also be cheap, since we're just pushing to the end of the vec every time. The vector's underlying memory grows exponentially, so at the bounderies when the vec needs to copy we pay the price.
+in terms of ergonomics it is the nicest to work with - one works just with the NodeId slot identifiers. they don't point to memory on their own which makes the compiler easier to work with. the cost is Copy of the slot identifiers, and a maximum capacity that is enforced by the u32::MAX in this specific implementation - the tree has a max size.
+the tradeoffs are in safety - a caller can panic when providing a wrong nodeid - there's no assurance at compile time that a requested element actually exists in the tree, this is in contrast to the other implementations.
+- What you traded away, and what remove would cost.
+compile time safety of the elements existing in the tree when requested.
+a remove would further degrade safety, because then a caller could remove an existing node (and effectively change the order of the tree). this means that all existing NodeIds that were requested (by find/successor) are effectively invalidated at that moment and cannot be relied upon. there's no means to enforce this at compile time with an arena.
+- Why rustc, petgraph and ECS engines prefer arenas.
+i suppose that:
+- it is easier and faster to allocate a large cotiguous block of memory than small Nodes every time
+- it is faster to iterate
+- copying/growing logic can be more customized, e.g. large vec growths can just spill over to a new vec instead of endlessly copying an existing one (which can get very expensive at large sizes)
+- while safety is traded off in the current implementation, it can probably be improved with extra logic on top in more mature implementations
