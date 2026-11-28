@@ -34,8 +34,36 @@ impl<K: Ord, V> ArenaTree<K, V> {
             .expect("requested node not in tree")
     }
 
-    fn successor(&self, node: NodeId) -> Option<&Node<K, V>> {
-        None
+    fn successor(&self, node: NodeId) -> Option<NodeId> {
+        let mut cur = node;
+        let mut node = self.get_node(cur);
+        // if there's a right subtree, we go down and to the left
+        if let Some(v) = node.right {
+            cur = v;
+            loop {
+                let node = self.get_node(cur);
+                if let Some(v) = node.left {
+                    cur = v;
+                    continue;
+                } else {
+                    return Some(cur);
+                }
+            }
+        }
+        cur = node.parent?; // if there's no parent, return None
+        loop {
+            let parent = self.get_node(cur);
+            match node.key.cmp(&parent.key) {
+                Ordering::Less => {
+                    return Some(cur);
+                }
+                Ordering::Equal | Ordering::Greater => {
+                    node = parent;
+                    cur = parent.parent?;
+                    continue;
+                }
+            }
+        }
     }
 
     fn find(&self, key: &K) -> Option<NodeId> {
@@ -218,99 +246,63 @@ mod test {
         let node = v.find(&5).unwrap();
         let suc = v.successor(node);
         assert!(suc.is_some());
-        assert_eq!(suc.unwrap().key, 10);
+        assert_eq!(suc.unwrap(), NodeId(0));
+        assert_eq!(v.get_node(suc.unwrap()).key, 10);
     }
 
-    //#[test]
-    //fn no_successor_simple() {
-    //let mut v = ArenaTree::new();
-    //v.insert(10, "value".to_string());
-    //v.insert(15, "value".to_string());
-    //let node = v.find(&15).unwrap();
-    //let suc = node.successor();
-    //assert!(suc.is_none());
-    //}
+    #[test]
+    fn no_successor_simple() {
+        let mut v = ArenaTree::new();
+        v.insert(10, "value".to_string());
+        v.insert(15, "value".to_string());
+        let node = v.find(&15).unwrap();
+        let suc = v.successor(node);
+        assert!(suc.is_none());
+    }
 
-    //#[test]
-    //fn successor_complex() {
-    //let mut v = ArenaTree::new();
-    //v.insert(30, "value".to_string());
-    //v.insert(20, "value".to_string());
-    //v.insert(25, "value".to_string());
-    //v.insert(28, "value".to_string());
-    //let node = v.find(&28).unwrap();
-    //let suc = node.successor();
-    //assert!(suc.is_some());
-    //assert_eq!(suc.unwrap().key(), 30);
-    //drop(node);
-    //v.insert(27, "value".to_string());
-    //let node = v.find(&27).unwrap();
-    //let suc = node.successor();
-    //assert!(suc.is_some());
-    //assert_eq!(suc.unwrap().key(), 28);
+    #[test]
+    fn successor_complex() {
+        let mut v = ArenaTree::new();
+        v.insert(30, "value".to_string());
+        v.insert(20, "value".to_string());
+        v.insert(25, "value".to_string());
+        v.insert(28, "value".to_string());
+        let node = v.find(&28).unwrap();
+        let suc = v.successor(node);
+        assert_eq!(v.get_node(suc.unwrap()).key, 30);
+        v.insert(27, "value".to_string());
+        let node = v.find(&27).unwrap();
+        let suc = v.successor(node);
+        assert!(suc.is_some());
+        assert_eq!(v.get_node(suc.unwrap()).key, 28);
+        v.insert(29, "value".to_string());
+        let node = v.find(&29).unwrap();
+        let suc = v.successor(node);
+        assert_eq!(v.get_node(suc.unwrap()).key, 30);
+    }
 
-    //drop(node);
-    //v.insert(29, "value".to_string());
-    //let node = v.find(&29).unwrap();
-    //let suc = node.successor();
-    //assert!(suc.is_some());
-    //assert_eq!(suc.unwrap().key(), 30);
-    //}
+    #[test]
+    fn successor_bushy_tree() {
+        let mut v = ArenaTree::new();
+        let mut keys = vec![50, 30, 70, 20, 40, 60, 80, 35, 65];
+        for key in &keys {
+            v.insert(*key, "val".to_string());
+        }
+        let mut results = vec![20];
+        let mut node = v.find(&20).unwrap();
+        while let Some(succesor) = v.successor(node) {
+            let suc = v.get_node(succesor);
+            results.push(suc.key);
+            node = succesor;
+        }
+        keys.sort_unstable();
+        assert_eq!(keys, results);
+    }
 
-    //struct Val {
-    //ctr: Rc<Cell<usize>>,
-    //}
-
-    //impl Val {
-    //fn new(ctr: Rc<Cell<usize>>) -> Self {
-    //Self { ctr }
-    //}
-    //}
-
-    //impl Drop for Val {
-    //fn drop(&mut self) {
-    //let mut ctr = self.ctr.get();
-    //ctr += 1;
-    //self.ctr.set(ctr);
-    //}
-    //}
-
-    //#[test]
-    //fn drop_test() {
-    //let ctr: Rc<Cell<usize>> = Rc::new(Cell::new(0));
-    //{
-    //let mut v = ArenaTree::new();
-    //v.insert(30, Val::new(Rc::clone(&ctr)));
-    //v.insert(20, Val::new(Rc::clone(&ctr)));
-    //v.insert(25, Val::new(Rc::clone(&ctr)));
-    //v.insert(28, Val::new(Rc::clone(&ctr)));
-    //let node = v.find(&28).unwrap();
-    //let _suc = node.successor().unwrap();
-    //}
-    //assert_eq!(ctr.get(), 4);
-    //}
-
-    //#[test]
-    //fn successor_bushy_tree() {
-    //let mut v = ArenaTree::new();
-    //let mut keys = vec![50, 30, 70, 20, 40, 60, 80, 35, 65];
-    //for key in &keys {
-    //v.insert(*key, "val".to_string());
-    //}
-    //let mut results = vec![20];
-    //let mut node = v.find(&20).unwrap();
-    //while let Some(succesor) = node.successor() {
-    //results.push(succesor.key());
-    //node = succesor;
-    //}
-    //keys.sort_unstable();
-    //assert_eq!(keys, results);
-    //}
-
-    //#[test]
-    //fn single_node_no_successor() {
-    //let mut v = ArenaTree::new();
-    //v.insert(1, "value".to_string());
-    //assert!(v.find(&1).unwrap().successor().is_none());
-    //}
+    #[test]
+    fn single_node_no_successor() {
+        let mut v = ArenaTree::new();
+        v.insert(1, "value".to_string());
+        assert!(v.successor(v.find(&1).unwrap()).is_none());
+    }
 }
