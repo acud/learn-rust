@@ -40,11 +40,21 @@ impl<K, V> ArenaTree<K, V> {
     }
 
     #[must_use]
+    /// Gets the key for the given `NodeId`
+    ///
+    /// # Panics
+    ///
+    /// Panics if the requested `NodeId` does not exist in the tree.
     pub fn get_key(&self, id: NodeId) -> &K {
         &self.get_node(id).key
     }
 
     #[must_use]
+    /// Gets the value for the given `NodeId`
+    ///
+    /// # Panics
+    ///
+    /// Panics if the requested `NodeId` does not exist in the tree.  
     pub fn get_value(&self, id: NodeId) -> &V {
         &self.get_node(id).value
     }
