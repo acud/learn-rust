@@ -22,7 +22,7 @@ impl<K, V> ArenaTree<K, V> {
     }
 }
 
-impl<K: Ord, V> ArenaTree<K, V> {
+impl<K, V> ArenaTree<K, V> {
     fn get_node(&self, id: NodeId) -> &Node<K, V> {
         self.children
             .get(id.usize())
@@ -50,23 +50,24 @@ impl<K: Ord, V> ArenaTree<K, V> {
                 }
             }
         }
+        let mut node_id = cur;
         cur = node.parent?; // if there's no parent, return None
         loop {
             let parent = self.get_node(cur);
-            match node.key.cmp(&parent.key) {
-                Ordering::Less => {
-                    return Some(cur);
-                }
-                Ordering::Equal | Ordering::Greater => {
-                    node = parent;
-                    cur = parent.parent?;
-                    continue;
-                }
+            if parent.left == Some(node_id) {
+                return Some(cur);
+            } else {
+                node_id = cur;
+                cur = parent.parent?;
+                continue;
             }
         }
     }
 
-    fn find(&self, key: &K) -> Option<NodeId> {
+    fn find(&self, key: &K) -> Option<NodeId>
+    where
+        K: Ord,
+    {
         if self.children.len() == 0 {
             return None;
         }
@@ -100,7 +101,10 @@ impl<K: Ord, V> ArenaTree<K, V> {
         }
     }
 
-    fn insert(&mut self, key: K, value: V) -> Option<V> {
+    fn insert(&mut self, key: K, value: V) -> Option<V>
+    where
+        K: Ord,
+    {
         if self.children.len() == 0 {
             self.children.push(Node::new(key, value, None));
             return None;
