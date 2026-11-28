@@ -50,11 +50,11 @@ impl<K, V> ArenaTree<K, V> {
     }
 
     #[must_use]
-    /// Returns the NodeId of the successor, if one exists.
+    /// Returns the `NodeId` of the successor, if one exists.
     ///
     /// # Panics
     ///
-    /// Panics if the requested NodeId does not exist in the tree.
+    /// Panics if the requested `NodeId` does not exist in the tree.
     pub fn successor(&self, node: NodeId) -> Option<NodeId> {
         let mut cur = node;
         let node = self.get_node(cur);
@@ -83,7 +83,7 @@ impl<K, V> ArenaTree<K, V> {
     }
 
     #[must_use]
-    /// Returns the NodeId of the node with the given key, if it exists.
+    /// Returns the `NodeId` of the node with the given key, if it exists.
     pub fn find(&self, key: &K) -> Option<NodeId>
     where
         K: Ord,
