@@ -1,11 +1,12 @@
 use std::{cmp::Ordering, mem};
 
-struct ArenaTree<K, V> {
+pub struct ArenaTree<K, V> {
     nodes: Vec<Node<K, V>>,
 }
 
 impl<K, V> ArenaTree<K, V> {
-    fn new() -> Self {
+    #[must_use]
+    pub fn new() -> Self {
         Self { nodes: Vec::new() }
     }
 
@@ -17,6 +18,12 @@ impl<K, V> ArenaTree<K, V> {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.nodes.len() == 0
+    }
+}
+
+impl<K, V> Default for ArenaTree<K, V> {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -32,17 +39,20 @@ impl<K, V> ArenaTree<K, V> {
             .expect("requested node not in tree")
     }
 
-    fn get_key(&self, id: NodeId) -> &K {
+    #[must_use]
+    pub fn get_key(&self, id: NodeId) -> &K {
         &self.get_node(id).key
     }
 
-    fn get_value(&self, id: NodeId) -> &V {
+    #[must_use]
+    pub fn get_value(&self, id: NodeId) -> &V {
         &self.get_node(id).value
     }
 
-    fn successor(&self, node: NodeId) -> Option<NodeId> {
+    #[must_use]
+    pub fn successor(&self, node: NodeId) -> Option<NodeId> {
         let mut cur = node;
-        let mut node = self.get_node(cur);
+        let node = self.get_node(cur);
         // if there's a right subtree, we go down and to the left
         if let Some(v) = node.right {
             cur = v;
@@ -51,9 +61,8 @@ impl<K, V> ArenaTree<K, V> {
                 if let Some(v) = node.left {
                     cur = v;
                     continue;
-                } else {
-                    return Some(cur);
                 }
+                return Some(cur);
             }
         }
         let mut node_id = cur;
@@ -62,19 +71,17 @@ impl<K, V> ArenaTree<K, V> {
             let parent = self.get_node(cur);
             if parent.left == Some(node_id) {
                 return Some(cur);
-            } else {
-                node_id = cur;
-                cur = parent.parent?;
-                continue;
             }
+            node_id = cur;
+            cur = parent.parent?;
         }
     }
 
-    fn find(&self, key: &K) -> Option<NodeId>
+    pub fn find(&self, key: &K) -> Option<NodeId>
     where
         K: Ord,
     {
-        if self.nodes.len() == 0 {
+        if self.nodes.is_empty() {
             return None;
         }
         let mut node_id = NodeId(0);
@@ -87,9 +94,8 @@ impl<K, V> ArenaTree<K, V> {
                     if let Some(id) = cur.left {
                         node_id = id;
                         continue;
-                    } else {
-                        return None;
                     }
+                    return None;
                 }
                 Ordering::Equal => {
                     return Some(node_id);
@@ -99,19 +105,18 @@ impl<K, V> ArenaTree<K, V> {
                     if let Some(id) = cur.right {
                         node_id = id;
                         continue;
-                    } else {
-                        return None;
                     }
+                    return None;
                 }
             }
         }
     }
 
-    fn insert(&mut self, key: K, value: V) -> Option<V>
+    pub fn insert(&mut self, key: K, value: V) -> Option<V>
     where
         K: Ord,
     {
-        if self.nodes.len() == 0 {
+        if self.nodes.is_empty() {
             self.nodes.push(Node::new(key, value, None));
             return None;
         }
@@ -126,9 +131,8 @@ impl<K, V> ArenaTree<K, V> {
                     if let Some(id) = cur.left {
                         node_id = id;
                         continue;
-                    } else {
-                        break ord;
                     }
+                    break ord;
                 }
                 Ordering::Equal => {
                     break ord;
@@ -138,9 +142,8 @@ impl<K, V> ArenaTree<K, V> {
                     if let Some(id) = cur.right {
                         node_id = id;
                         continue;
-                    } else {
-                        break ord;
                     }
+                    break ord;
                 }
             }
         };
@@ -150,24 +153,22 @@ impl<K, V> ArenaTree<K, V> {
                 self.nodes.push(node);
                 let id = self.nodes.len() - 1;
                 self.get_node_mut(node_id).left = Some(NodeId::from_usize(id));
-                return None;
+                None
             }
-            Ordering::Equal => {
-                return Some(mem::replace(&mut self.get_node_mut(node_id).value, value));
-            }
+            Ordering::Equal => Some(mem::replace(&mut self.get_node_mut(node_id).value, value)),
             Ordering::Greater => {
                 let node = Node::new(key, value, Some(node_id));
                 self.nodes.push(node);
                 let id = self.nodes.len() - 1;
                 self.get_node_mut(node_id).right = Some(NodeId::from_usize(id));
-                return None;
+                None
             }
         }
     }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
-struct NodeId(u32);
+pub struct NodeId(u32);
 
 impl NodeId {
     #[must_use]
@@ -193,7 +194,7 @@ impl<K, V> Node<K, V> {
         Self {
             key,
             value,
-            parent: parent,
+            parent,
             left: None,
             right: None,
         }
@@ -301,7 +302,7 @@ mod test {
         let mut results = vec![20];
         let mut node = v.find(&20).unwrap();
         while let Some(succesor) = v.successor(node) {
-            results.push(v.get_key(succesor).clone());
+            results.push(*v.get_key(succesor));
             node = succesor;
         }
         keys.sort_unstable();
