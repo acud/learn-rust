@@ -131,3 +131,13 @@ Newest entry at the bottom. Each entry: date, step, scores (Correctness / Tests 
 - Must fix: none.
 - Carry-over (non-blocking): recursive drop (no iterative `Drop`, not required by this step); handle outliving tree makes `None` ambiguous; `successor` compares keys instead of node identity/structure, which forces `K: Clone + Ord, V: Clone` and leaves unreachable arms; `children` field is really `root`; NOTES Q2 stops at "non-atomic" without naming the consequence.
 - Outcome: **passed**. Current step moves to 1.5.
+
+## 2026-11-28: Step 1.5 Arena tree (reduced scope)
+
+- Scores: Correctness 9 / Tests 8 / Idiom 8 / API 7 / Understanding 7. Overall 7.8 (B+)
+- Tooling: build ok; 54/54 tests (0.25s); clippy pedantic clean; fmt clean.
+- Verified in scratch: insert/find/get_value/successor match `BTreeMap` on 300 random trees (up to 200 inserts, duplicate keys); a foreign `NodeId` past the end panics, a foreign in-range `NodeId` silently returns another tree's node.
+- Done: `NodeId(u32)` (Copy, Eq) with checked minting in one place; private `get_node`/`get_node_mut`; `successor` compares IDs and needs no `Ord`/`Clone`; key/value accessors keep `Node` private; 1.4 cases ported plus ascending/descending 1k chains.
+- Must fix: none.
+- Carry-over (non-blocking): `# Panics` docs promise a panic for foreign IDs, but in-range foreign IDs don't panic; `insert` has duplicated Less/Greater attach arms and no doc; `is_empty` uses `len() == 0`; tests assert concrete `NodeId(0)`/`NodeId(1)` (implementation detail). NOTES: Q1 says Rc/Weak "degrades safety significantly" without naming RefCell panics and cycle leaks (and Rc is still memory-safe); Q2 "remove invalidates all IDs" depends on the freeing strategy (tombstone/free list vs swap_remove); Q3 misses the ownership reason (graphs with shared/cyclic edges don't fit single ownership; IDs are plain data).
+- Outcome: **passed**. Current step moves to 2.1 (1.6 deferred until after phase 4).

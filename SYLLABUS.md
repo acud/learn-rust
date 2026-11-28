@@ -8,7 +8,7 @@
 
 ## Progress
 
-**Current step:** 1.5
+**Current step:** 2.1
 
 A box gets ticked only when a review passes (7/10 or better, no must-fix items left). Scores and details live in `REVIEWS.md`.
 
@@ -21,7 +21,7 @@ The course is trimmed to the job-relevant core (re-planned 2026-11-11). Topics y
   - [x] 1.2 Remove and Drop
   - [x] 1.3 Iterators with lifetimes
   - [x] 1.4 Parent pointers: the cycle
-  - [ ] 1.5 Arena tree (reduced scope)
+  - [x] 1.5 Arena tree (reduced scope)
   - [ ] 1.6 unsafe (after phase 4)
 - **Phase 2: Traits**
   - [ ] 2.1 The `Engine` trait and an injected clock
