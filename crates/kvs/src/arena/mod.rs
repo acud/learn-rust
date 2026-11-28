@@ -332,4 +332,37 @@ mod test {
         v.insert(1, "value".to_string());
         assert!(v.successor(v.find(&1).unwrap()).is_none());
     }
+
+    #[test]
+    fn descending_insert() {
+        let mut v = ArenaTree::new();
+        let mut cmp = vec![];
+        for i in 1..1000 {
+            v.insert(1000 - i, 1000 - i);
+            cmp.push(i);
+        }
+        let mut res = vec![1];
+        let mut node = v.find(&1).unwrap();
+        while let Some(suc) = v.successor(node) {
+            res.push(*v.get_value(suc));
+            node = suc;
+        }
+        assert_eq!(cmp, res);
+    }
+    #[test]
+    fn ascending_insert() {
+        let mut v = ArenaTree::new();
+        let mut cmp = vec![];
+        for i in 1..1000 {
+            v.insert(i, i);
+            cmp.push(i);
+        }
+        let mut res = vec![1];
+        let mut node = v.find(&1).unwrap();
+        while let Some(suc) = v.successor(node) {
+            res.push(*v.get_value(suc));
+            node = suc;
+        }
+        assert_eq!(cmp, res);
+    }
 }
