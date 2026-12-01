@@ -2,22 +2,26 @@ use std::{cmp::Ordering, mem};
 
 pub struct ArenaTree<K, V> {
     nodes: Vec<Node<K, V>>,
+    free: Vec<NodeId>,
 }
 
 impl<K, V> ArenaTree<K, V> {
     #[must_use]
     pub fn new() -> Self {
-        Self { nodes: Vec::new() }
+        Self {
+            nodes: Vec::new(),
+            free: Vec::new(),
+        }
     }
 
     #[must_use]
     pub fn len(&self) -> usize {
-        self.nodes.len()
+        self.nodes.len() - self.free.len()
     }
 
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.nodes.len() == 0
+        self.len() == 0
     }
 }
 
@@ -183,7 +187,41 @@ impl<K, V> ArenaTree<K, V> {
         }
     }
 
-    pub fn remove(&mut self, node: NodeId) -> Option<V> {
+    pub fn remove(&mut self, node_id: NodeId) -> Option<V>
+    where
+        V: Clone,
+    {
+        let (left, right) = {
+            let node = self.get_node(node_id);
+            (node.left.is_some(), node.right.is_some())
+        };
+        match (left, right) {
+            (false, false) => {
+                let p = self.get_node(node_id).parent;
+                match p {
+                    Some(p) => {
+                        let parent = self.get_node_mut(p);
+                        if parent.left == Some(node_id) {
+                            parent.left = None;
+                        } else if parent.right == Some(node_id) {
+                            parent.right = None;
+                        } else {
+                            panic!("malformed tree")
+                        }
+                    }
+
+                    None => {}
+                };
+                // we mark the node id in the free list
+                self.free.push(node_id);
+                let node = self.get_node_mut(node_id);
+                return Some(node.value.clone());
+            }
+
+            (false, true) => {}
+            (true, false) => {}
+            (true, true) => {}
+        }
         None
     }
 }
@@ -368,5 +406,16 @@ mod test {
             node = suc;
         }
         assert_eq!(cmp, res);
+    }
+
+    #[test]
+    fn test_remove() {
+        let mut v = ArenaTree::new();
+        v.insert(10, 10);
+        v.insert(5, 5);
+        v.insert(15, 15);
+        let node = v.find(&5).unwrap();
+        assert_eq!(v.remove(node).unwrap(), 5);
+        assert_eq!(v.len(), 2);
     }
 }
