@@ -191,38 +191,56 @@ impl<K, V> ArenaTree<K, V> {
     where
         V: Clone,
     {
-        let (left, right) = {
-            let node = self.get_node(node_id);
-            (node.left.is_some(), node.right.is_some())
-        };
-        match (left, right) {
-            (false, false) => {
-                let p = self.get_node(node_id).parent;
-                match p {
-                    Some(p) => {
-                        let parent = self.get_node_mut(p);
-                        if parent.left == Some(node_id) {
-                            parent.left = None;
-                        } else if parent.right == Some(node_id) {
-                            parent.right = None;
-                        } else {
-                            panic!("malformed tree")
-                        }
-                    }
-
-                    None => {}
-                };
-                // we mark the node id in the free list
+        let node = self.get_node(node_id);
+        match (node.left.clone(), node.right.clone()) {
+            (None, None) => {
                 self.free.push(node_id);
+                let p = self.get_node(node_id).parent;
+                self.parent_replace_child(p, node_id, None);
                 let node = self.get_node_mut(node_id);
                 return Some(node.value.clone());
             }
 
-            (false, true) => {}
-            (true, false) => {}
-            (true, true) => {}
+            (None, Some(successor)) => {
+                self.free.push(node_id);
+                let p = self.get_node(node_id).parent;
+                self.parent_replace_child(p, node_id, Some(successor));
+            }
+            (Some(successor), None) => {
+                self.free.push(node_id);
+                let p = self.get_node(node_id).parent;
+                self.parent_replace_child(p, node_id, Some(successor));
+            }
+            (Some(_), Some(_)) => {}
         }
         None
+    }
+
+    fn parent_replace_child(
+        &mut self,
+        parent: Option<NodeId>,
+        node: NodeId,
+        successor: Option<NodeId>,
+    ) {
+        match parent {
+            Some(p) => {
+                {
+                    let parent = self.get_node_mut(p);
+                    if parent.left == Some(node) {
+                        parent.left = successor;
+                    } else if parent.right == Some(node) {
+                        parent.right = successor;
+                    } else {
+                        panic!("malformed tree")
+                    }
+                };
+                if let Some(s) = successor {
+                    self.get_node_mut(s).parent = Some(p);
+                }
+            }
+
+            None => {}
+        };
     }
 }
 
