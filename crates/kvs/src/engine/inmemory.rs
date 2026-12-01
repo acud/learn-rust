@@ -1,5 +1,5 @@
-use crate::Result;
 use crate::{arena::ArenaTree, engine::Engine};
+use crate::{KvsError, Result};
 
 struct InMemory<K, V> {
     bst: ArenaTree<K, V>,
@@ -25,7 +25,12 @@ impl<K: Ord, V: Clone> Engine<K, V> for InMemory<K, V> {
     }
 
     fn remove(&mut self, k: &K) -> Result<()> {
-        todo!()
+        let node = self.bst.find(k).ok_or(KvsError::NotFound)?;
+
+        match self.bst.remove(node) {
+            None => Err(KvsError::NotFound),
+            Some(_) => Ok(()),
+        }
     }
 }
 
@@ -37,5 +42,6 @@ mod test {
         let mut i = InMemory::new();
         assert!(i.set(1, 10).is_ok());
         assert!(i.get(&1).is_ok());
+        assert!(i.remove(&1).is_ok());
     }
 }

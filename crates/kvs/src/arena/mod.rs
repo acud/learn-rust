@@ -182,6 +182,10 @@ impl<K, V> ArenaTree<K, V> {
             }
         }
     }
+
+    pub fn remove(&mut self, node: NodeId) -> Option<V> {
+        None
+    }
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
