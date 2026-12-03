@@ -201,17 +201,24 @@ impl<K, V> ArenaTree<K, V> {
                 return Some(node.value.clone());
             }
 
-            (None, Some(successor)) => {
+            (None, Some(successor)) | (Some(successor), None) => {
                 self.free.push(node_id);
                 let p = self.get_node(node_id).parent;
                 self.parent_replace_child(p, node_id, Some(successor));
             }
-            (Some(successor), None) => {
+            (Some(l), Some(r)) => {
+                let suc = self.successor(node_id);
+                if let Some(suc) = suc {
+                    let successor = self.get_node_mut(suc);
+                    successor.left = Some(l);
+                    if suc != r {
+                        successor.right = Some(r);
+                    }
+                }
                 self.free.push(node_id);
                 let p = self.get_node(node_id).parent;
-                self.parent_replace_child(p, node_id, Some(successor));
+                self.parent_replace_child(p, node_id, suc);
             }
-            (Some(_), Some(_)) => {}
         }
         None
     }
@@ -435,5 +442,85 @@ mod test {
         let node = v.find(&5).unwrap();
         assert_eq!(v.remove(node).unwrap(), 5);
         assert_eq!(v.len(), 2);
+    }
+
+    #[test]
+    fn remove_three_nodes() {
+        let mut v: ArenaTree<i16, String> = ArenaTree::new();
+        assert_eq!(v.insert(10, "value".to_string()), None);
+        assert_eq!(v.insert(5, "value".to_string()), None);
+        assert_eq!(v.insert(15, "value".to_string()), None);
+        assert_eq!(v.remove(NodeId(1)), Some("value".to_string()));
+        //assert!(!v.contains_key(&5));
+        //assert!(v.contains_key(&10));
+        //assert!(v.contains_key(&15));
+        assert_eq!(v.len(), 2);
+    }
+
+    #[test]
+    fn remove_child_with_left_subtree() {
+        let mut v: ArenaTree<i16, String> = ArenaTree::new();
+        assert_eq!(v.insert(10, "value".to_string()), None);
+        assert_eq!(v.insert(5, "value".to_string()), None);
+        assert_eq!(v.insert(15, "value".to_string()), None);
+        assert_eq!(v.insert(4, "value".to_string()), None);
+        assert_eq!(v.insert(3, "value".to_string()), None);
+        assert_eq!(v.remove(NodeId(1)), Some("value".to_string()));
+        //assert!(!v.contains_key(&5));
+        for i in [10, 15, 4, 3] {
+            assert!(v.find(&i).is_some());
+        }
+
+        assert_eq!(v.len(), 4);
+    }
+
+    #[test]
+    fn remove_child_simple() {
+        let mut v: ArenaTree<i16, String> = ArenaTree::new();
+        assert_eq!(v.insert(5, "value".to_string()), None);
+        assert_eq!(v.insert(3, "value".to_string()), None);
+        assert_eq!(v.insert(8, "value".to_string()), None);
+        assert_eq!(v.remove(NodeId(0)), Some("value".to_string()));
+        assert!(v.find(&5).is_none());
+        for i in [3, 8] {
+            assert!(v.find(&i).is_some());
+        }
+
+        assert_eq!(v.len(), 2);
+    }
+    #[test]
+    fn remove_child_simple_more() {
+        let mut v: ArenaTree<i16, String> = ArenaTree::new();
+        assert_eq!(v.insert(5, "value".to_string()), None);
+        assert_eq!(v.insert(3, "value".to_string()), None);
+        assert_eq!(v.insert(8, "value".to_string()), None);
+        assert_eq!(v.insert(4, "value".to_string()), None);
+        assert_eq!(v.insert(2, "value".to_string()), None);
+        assert_eq!(v.insert(7, "value".to_string()), None);
+        assert_eq!(v.insert(9, "value".to_string()), None);
+        assert_eq!(v.remove(NodeId(0)), Some("value".to_string()));
+        assert!(v.find(&5).is_none());
+
+        for i in [3, 8, 4, 2, 7, 9] {
+            assert!(v.find(&i).is_some());
+        }
+
+        assert_eq!(v.len(), 6);
+    }
+    #[test]
+    fn remove_child_with_right_subtree() {
+        let mut v: ArenaTree<i16, String> = ArenaTree::new();
+        assert_eq!(v.insert(10, "value".to_string()), None);
+        assert_eq!(v.insert(5, "value".to_string()), None);
+        assert_eq!(v.insert(15, "value".to_string()), None);
+        assert_eq!(v.insert(6, "value".to_string()), None);
+        assert_eq!(v.insert(7, "value".to_string()), None);
+        assert_eq!(v.remove(NodeId(1)), Some("value".to_string()));
+        assert!(v.find(&5).is_none());
+        for i in [10, 15, 6, 7] {
+            assert!(v.find(&i).is_some());
+        }
+
+        assert_eq!(v.len(), 4);
     }
 }
