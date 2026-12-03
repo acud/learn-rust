@@ -192,6 +192,7 @@ impl<K, V> ArenaTree<K, V> {
         V: Clone,
     {
         let node = self.get_node(node_id);
+        let return_val = node.value.clone();
         match (node.left.clone(), node.right.clone()) {
             (None, None) => {
                 self.free.push(node_id);
@@ -220,7 +221,7 @@ impl<K, V> ArenaTree<K, V> {
                 self.parent_replace_child(p, node_id, suc);
             }
         }
-        None
+        Some(return_val)
     }
 
     fn parent_replace_child(
