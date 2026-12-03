@@ -467,7 +467,7 @@ mod test {
         assert_eq!(v.insert(4, "value".to_string()), None);
         assert_eq!(v.insert(3, "value".to_string()), None);
         assert_eq!(v.remove(NodeId(1)), Some("value".to_string()));
-        //assert!(!v.contains_key(&5));
+        assert!(v.find(&5).is_none());
         for i in [10, 15, 4, 3] {
             assert!(v.find(&i).is_some());
         }
