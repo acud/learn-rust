@@ -210,9 +210,18 @@ impl<K, V> ArenaTree<K, V> {
                 let suc = self.successor(node_id);
                 if let Some(suc) = suc {
                     let successor = self.get_node_mut(suc);
+                    let right_subtree = successor.right;
                     successor.left = Some(l);
                     if suc != r {
                         successor.right = Some(r);
+                    }
+                    if let Some(parent) = successor.parent {
+                        let parent = self.get_node_mut(parent);
+                        if parent.left == Some(suc) {
+                            parent.left = right_subtree;
+                        } else {
+                            parent.right = right_subtree;
+                        }
                     }
                 }
                 let p = self.get_node(node_id).parent;
@@ -221,7 +230,7 @@ impl<K, V> ArenaTree<K, V> {
         };
         self.free.push(node_id);
         self.parent_replace_child(parent, node_id, successor);
-        if let None = parent {
+        if parent == None {
             self.root = successor;
         }
 
@@ -493,7 +502,7 @@ mod test {
 
         assert_eq!(v.len(), 2);
     }
-    //#[test]
+    #[test]
     fn remove_child_simple_more() {
         let mut v: ArenaTree<i16, String> = ArenaTree::new();
         assert_eq!(v.insert(5, "value".to_string()), None);
@@ -507,7 +516,15 @@ mod test {
         assert!(v.find(&5).is_none());
 
         for i in [3, 8, 4, 2, 7, 9] {
-            assert!(v.find(&i).is_some());
+            let id = v.find(&i);
+            dbg!(&id);
+            assert!(id.is_some());
+        }
+
+        for i in [3, 8, 4, 2, 7] {
+            let id = v.find(&i);
+            dbg!(&id);
+            assert!(v.successor(id.unwrap()).is_some());
         }
 
         assert_eq!(v.len(), 6);
