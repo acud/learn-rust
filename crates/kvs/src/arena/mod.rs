@@ -142,9 +142,9 @@ impl<K, V> ArenaTree<K, V> {
     where
         K: Ord,
     {
-        if self.nodes.is_empty() {
+        if self.root.is_none() {
             self.nodes.push(Node::new(key, value, None));
-            self.root = Some(NodeId(0));
+            self.root = Some(NodeId::from_usize(self.nodes.len() - 1));
             return None;
         }
         let mut node_id = self.root.unwrap();
@@ -642,6 +642,7 @@ mod test {
         let mut v: ArenaTree<i32, i32> = ArenaTree::new();
         v.insert(1, 1);
         v.remove(NodeId(0));
-        let _ = v.find(&1);
+        assert!(v.find(&1).is_none());
+        v.insert(2, 2);
     }
 }
