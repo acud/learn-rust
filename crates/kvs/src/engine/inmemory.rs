@@ -1,11 +1,12 @@
 use crate::{arena::ArenaTree, engine::Engine};
 use crate::{KvsError, Result};
-
+use std::fmt::Debug;
 struct InMemory<K, V> {
     bst: ArenaTree<K, V>,
 }
 
 impl<K, V> InMemory<K, V> {
+    #[must_use]
     fn new() -> Self {
         Self {
             bst: ArenaTree::new(),
@@ -13,7 +14,7 @@ impl<K, V> InMemory<K, V> {
     }
 }
 
-impl<K: Ord, V: Clone> Engine<K, V> for InMemory<K, V> {
+impl<K: Ord + Debug, V: Clone + Debug> Engine<K, V> for InMemory<K, V> {
     fn get(&self, k: &K) -> Result<Option<V>> {
         let node = self.bst.find(k).ok_or(crate::KvsError::NotFound)?;
         Ok(Some(self.bst.get_value(node).clone()))
