@@ -107,9 +107,7 @@ impl<K, V> ArenaTree<K, V> {
         if self.nodes.is_empty() {
             return None;
         }
-        if self.root.is_none() {
-            return None;
-        }
+        self.root?;
         let mut node_id = self.root.unwrap();
         loop {
             let cur = self.get_node(node_id);
@@ -200,7 +198,7 @@ impl<K, V> ArenaTree<K, V> {
     {
         let node = self.get_node(node_id);
         let return_val = node.value.clone();
-        let (parent, successor) = match (node.left.clone(), node.right.clone()) {
+        let (parent, successor) = match (node.left, node.right) {
             (None, None) => {
                 let p = self.get_node(node_id).parent;
                 (p, None)
@@ -269,30 +267,26 @@ impl<K, V> ArenaTree<K, V> {
         node: NodeId,
         successor: Option<NodeId>,
     ) {
-        match parent {
-            Some(p) => {
-                {
-                    let parent = self.get_node_mut(p);
-                    if parent.left == Some(node) {
-                        parent.left = successor;
-                    } else if parent.right == Some(node) {
-                        parent.right = successor;
-                    } else {
-                        panic!("malformed tree")
-                    }
-                };
-                if let Some(s) = successor {
-                    self.get_node_mut(s).parent = Some(p);
+        if let Some(p) = parent {
+            {
+                let parent = self.get_node_mut(p);
+                if parent.left == Some(node) {
+                    parent.left = successor;
+                } else if parent.right == Some(node) {
+                    parent.right = successor;
+                } else {
+                    panic!("malformed tree")
                 }
+            };
+            if let Some(s) = successor {
+                self.get_node_mut(s).parent = Some(p);
             }
-
-            None => {
-                if let Some(id) = successor {
-                    self.get_node_mut(id).parent = None;
-                }
-                self.root = successor;
+        } else {
+            if let Some(id) = successor {
+                self.get_node_mut(id).parent = None;
             }
-        };
+            self.root = successor;
+        }
     }
 }
 
@@ -579,7 +573,7 @@ mod test {
     #[test]
     fn remove_traverse_1() {
         let mut v: ArenaTree<i32, i32> = ArenaTree::new();
-        _ = [5, 3, 8, 4, 2, 7, 9].map(|i| v.insert(i.clone(), i));
+        _ = [5, 3, 8, 4, 2, 7, 9].map(|i| v.insert(i, i));
         v.remove(v.find(&5).unwrap());
         let mut node = v.find(&2).unwrap();
         let mut results = vec![2];
@@ -599,7 +593,7 @@ mod test {
     #[test]
     fn remove_traverse_2() {
         let mut v: ArenaTree<i32, i32> = ArenaTree::new();
-        _ = [10, 5, 20, 25].map(|i| v.insert(i.clone(), i));
+        _ = [10, 5, 20, 25].map(|i| v.insert(i, i));
         v.remove(v.find(&10).unwrap());
         let mut node = v.find(&5).unwrap();
         let mut results = vec![5];
@@ -619,7 +613,7 @@ mod test {
     #[test]
     fn remove_traverse_3() {
         let mut v: ArenaTree<i32, i32> = ArenaTree::new();
-        _ = [50, 30, 70, 20, 40, 45].map(|i| v.insert(i.clone(), i));
+        _ = [50, 30, 70, 20, 40, 45].map(|i| v.insert(i, i));
         v.remove(v.find(&30).unwrap());
         let mut node = v.find(&20).unwrap();
         let mut results = vec![20];
