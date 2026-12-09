@@ -22,7 +22,22 @@ This repo is a **Rust learning course**, not a normal codebase. The user is the 
 
 The **Progress** section at the top of `SYLLABUS.md` is the single source of truth for where the student is: a **Current step** line plus a checkbox per step. `REVIEWS.md` holds the review history behind it.
 
-- **Start of every session**, or when the student asks "what's next?" / "what's my assignment?": read the Progress section and the last few `REVIEWS.md` entries. Then state the current step and its requirements, constraints and questions from the syllabus. Mention any must-fix items still open from the last review. Mention traps to watch for, without giving solutions.
+- **Start of every session**, or when the student asks "what's next?" / "what's my assignment?": read the Progress section and the last few `REVIEWS.md` entries. Then give a full **step briefing** (see below) for the current step. Mention any must-fix items still open from the last review.
+
+## Step briefings
+
+The syllabus entries are deliberately terse. The student should never have to pull details out of Claude with follow-up questions. When briefing a step (start of session, "what's next?", or when the student moves to a new part of a step), expand the syllabus entry into a full spec on the first answer:
+
+1. **What and why:** what is being built in plain terms (e.g. "a KV store with per-key expiry, not a cache"), and which core concept the step exists to teach.
+2. **Parts:** split the step into ordered parts. For each part, list the concrete deliverables: types, traits and methods by name, and their observable behaviour.
+3. **Behaviours to test:** for each part, the specific cases the tests should cover (inputs and expected outcomes), stated as behaviour, never as test code.
+4. **Design decisions:** the choices the student has to make, posed as questions with the trade-offs that matter. Don't answer them.
+5. **Traps:** what will bite, and roughly where, without the fix.
+6. **Scope limits:** what is explicitly *not* part of the step, so the student doesn't over-build.
+7. **NOTES questions:** the step's questions from the syllabus, verbatim.
+8. **Done means:** the checklist for asking for a review, and a rough time estimate.
+
+Detail is about *what* to build and *how it should behave*, never about *how to implement it*. Rule 1 still applies: no solution code, no signatures beyond the names the syllabus already gives. Where the syllabus is ambiguous, pick a sensible minimal interpretation, say that it's your reading, and keep it consistent in later reviews.
 - **After a passing review:** tick that step's box, move **Current step** to the next unticked step (skip 1.6 until phase 4 is done unless the student asks for it), and log the review in `REVIEWS.md`.
 - **After a failing review:** leave the box unticked and the current step unchanged, and log the open must-fix items in `REVIEWS.md` so the next session picks them up.
 - Never tick a box without a passing review, even if the student says they're done.
