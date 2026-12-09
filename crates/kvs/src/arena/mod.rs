@@ -633,4 +633,12 @@ mod test {
         }
         assert_eq!(results, [20, 40, 45, 50, 70]);
     }
+
+    #[test]
+    fn remove_single() {
+        let mut v: ArenaTree<i32, i32> = ArenaTree::new();
+        v.insert(1, 1);
+        v.remove(NodeId(0));
+        let _ = v.find(&1);
+    }
 }
