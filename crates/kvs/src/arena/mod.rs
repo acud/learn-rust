@@ -107,6 +107,9 @@ impl<K, V> ArenaTree<K, V> {
         if self.nodes.is_empty() {
             return None;
         }
+        if self.root.is_none() {
+            return None;
+        }
         let mut node_id = self.root.unwrap();
         loop {
             let cur = self.get_node(node_id);
