@@ -200,7 +200,6 @@ impl<K, V> ArenaTree<K, V> {
     {
         let node = self.get_node(node_id);
         let return_val = node.value.clone();
-        let is_root = node.parent.is_none();
         let (parent, successor) = match (node.left.clone(), node.right.clone()) {
             (None, None) => {
                 let p = self.get_node(node_id).parent;
